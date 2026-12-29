@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const API = import.meta.env.VITE_API_BASE || "http://127.0.0.1:4000";
 const TOKEN_KEY = "vendo_admin_token";
+const NGROK_HEADERS = { "ngrok-skip-browser-warning": "true" };
 
 const TIME_PRESETS = [
   { label: "Unlimited", minutes: 0 },
@@ -137,9 +138,11 @@ export default function App() {
   const apiFetch = useCallback(async (endpoint, options = {}) => {
     const { token: overrideToken, headers: extraHeaders, ...rest } = options;
     const currentToken = overrideToken ?? tokenRef.current;
-    const headers = currentToken
-      ? { Authorization: `Bearer ${currentToken}`, ...(extraHeaders || {}) }
-      : extraHeaders || {};
+    const headers = {
+      ...NGROK_HEADERS,
+      ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
+      ...(extraHeaders || {}),
+    };
     const res = await fetch(`${API}${endpoint}`, {
       ...rest,
       headers,
@@ -161,7 +164,10 @@ export default function App() {
       const endpoint = authState.setupRequired ? "/api/auth/setup" : "/api/auth/login";
       const res = await fetch(`${API}${endpoint}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          ...NGROK_HEADERS,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(authForm),
       });
       const data = await res.json();
@@ -290,7 +296,10 @@ export default function App() {
     (async () => {
       try {
         const res = await fetch(`${API}/api/auth/me`, {
-          headers: currentToken ? { Authorization: `Bearer ${currentToken}` } : {},
+          headers: {
+            ...NGROK_HEADERS,
+            ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
+          },
         });
         const data = await res.json();
         if (cancelled) return;
